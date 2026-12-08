@@ -1,0 +1,19 @@
+build/
+*.elf
+*.nds
+*.map
+tools/dstex
+tools/dstex.exe
+
+# Fichiers du jeu : ne JAMAIS les publier
+sd/
+nitrofiles/
+*.win
+textures.bin
+
+# Binaires et images disque : jamais dans le depot
+*.exe
+*.bin
+*.wim
+*.o
+*.d
