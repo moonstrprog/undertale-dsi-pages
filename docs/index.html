@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="fr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Undertale DSi : guide de compilation</title>
-<meta name="description" content="Guide pas à pas pour fabriquer soi-même la version DSi d'Undertale avec sa propre copie du jeu.">
+<title>Undertale DSi: build guide</title>
+<meta name="description" content="Step-by-step guide to build the DSi version of Undertale yourself, using your own copy of the game.">
 <style>
 :root {
   --bg: #fbfaf7; --surface: #ffffff; --text: #1f2328; --muted: #5b626b;
@@ -119,142 +119,162 @@ footer { border-top: 1px solid var(--line); color: var(--muted); font-size: 14px
   <div class="bar">
     <a class="brand" href="#top">Undertale <span>DSi</span></a>
     <nav aria-label="Navigation">
-      <a href="#avant">Avant de commencer</a>
-      <a href="#etape-0">Étapes</a>
-      <a href="#problemes">Problèmes</a>
-      <a href="#licences">Licences</a>
-      <button class="theme" id="theme" type="button" aria-label="Changer de thème">Thème</button>
+      <a href="#avant">Before you start</a>
+      <a href="#etape-0">Steps</a>
+      <a href="#sans-sd">No SD card</a>
+      <a href="#problemes">Problems</a>
+      <a href="#licences">Licenses</a>
+      <button class="theme" id="theme" type="button" aria-label="Switch theme">Theme</button>
     </nav>
   </div>
 </header>
 
 <main id="top">
   <div class="hero">
-    <h1>Fabriquer la version DSi d'Undertale</h1>
-    <p>Un guide en 8 étapes que vous tapez vous-même. Vous utilisez votre propre copie du jeu : aucun fichier d'Undertale n'est distribué ici.</p>
-    <span class="status">Prototype : l'intro s'affiche dans melonDS, rien n'est mesuré sur une vraie console</span>
+    <h1>Build the DSi version of Undertale</h1>
+    <p>An 8-step guide where you type every command yourself. You use your own copy of the game: no Undertale file is distributed here.</p>
+    <span class="status">Prototype: the intro shows in melonDS, nothing has been measured on a real console</span>
   </div>
 
   <section id="avant">
-    <h2 class="plain" style="margin-top:16px">Avant de commencer</h2>
+    <h2 class="plain" style="margin-top:16px">Before you start</h2>
     <div class="callout warn">
-      <strong>Ce que vous obtiendrez</strong>
-      Deux choses séparées : une ROM <code class="i">undertale-ds.nds</code> qui ne contient que le code, et un dossier <code class="i">undertale</code> pour la carte SD avec vos fichiers du jeu. La ROM peut se partager. Le dossier, jamais.
+      <strong>What you will get</strong>
+      Two separate things: a ROM <code class="i">undertale-ds.nds</code> that contains only code, and an <code class="i">undertale</code> folder for the SD card holding your game files. The ROM can be shared. The folder never can.
     </div>
-    <p>Chaque étape produit un résultat que vous pouvez vérifier avant de passer à la suivante. Les commandes se tapent dans le terminal <strong>MSys2 de devkitPro</strong>. Les chemins Windows s'y écrivent <code class="i">/c/...</code> : <code class="i">C:\undertale-ds</code> devient <code class="i">/c/undertale-ds</code>.</p>
-    <div class="tree">undertale-ds.nds        ← le moteur (code seulement, partageable)
+    <p>You need devkitPro for the DSi installed on your computer, and you must own a copy of Undertale on Steam. Every step is typed by hand and produces a result you can check before moving on. Commands are typed in the <strong>devkitPro MSys2</strong> terminal. Windows paths are written <code class="i">/c/...</code> there: <code class="i">C:\undertale-ds</code> becomes <code class="i">/c/undertale-ds</code>.</p>
+    <div class="tree">undertale-ds.nds        ← the engine (code only, shareable)
 sd/undertale/
-├── data.win           ← VOTRE copie du jeu (privé)
-└── textures.bin       ← images converties depuis votre data.win (privé)</div>
+├── data.win           ← YOUR copy of the game (private)
+└── textures.bin       ← images converted from your data.win (private)</div>
   </section>
 
   <section class="step" id="etape-0">
-    <h2><span class="num">0</span> Préparer l'ordinateur (une seule fois)</h2>
+    <h2><span class="num">0</span> Set up your computer (once)</h2>
     <ul class="plain">
-      <li>Achetez et installez Undertale (Steam ou GOG).</li>
-      <li>Installez <a href="https://devkitpro.org/wiki/Getting_Started">devkitPro</a> avec le composant <strong>NDS Development</strong>.</li>
-      <li>Pour tester : <a href="https://melonds.kuribo64.net/">melonDS</a> réglé en <strong>mode DSi</strong> avec une carte SD activée, ou une vraie DSi.</li>
+      <li>Buy and install Undertale. If you already own it and have it installed, go to the next point.</li>
+      <li>Install <a href="https://devkitpro.org/wiki/Getting_Started">devkitPro</a> with the <strong>NDS Development</strong> component.</li>
+      <li>To test: <a href="https://melonds.kuribo64.net/">melonDS</a> set to <strong>DSi mode</strong> with an SD card enabled (it needs the firmware, NAND, etc. of a real console, which are not included in the repo), or a real DSi.</li>
     </ul>
-    <p>Ouvrez ensuite <strong>MSys2</strong> (menu Démarrer, dossier devkitPro) et installez le compilateur du PC :</p>
-    <div class="code"><pre><code>pacman -S --needed gcc</code></pre><button type="button">Copier</button></div>
+    <p>Then open <strong>MSys2</strong> (Start menu, devkitPro folder) and install the PC compiler:</p>
+    <div class="code"><pre><code>pacman -S --needed gcc</code></pre><button type="button">Copy</button></div>
   </section>
 
   <section class="step" id="etape-1">
-    <h2><span class="num">1</span> Récupérer le code</h2>
-    <p>Placez le projet dans un dossier <strong>sans espaces ni accents</strong>, par exemple <code class="i">C:\undertale-ds</code>, puis :</p>
-    <div class="code"><pre><code>cd /c/undertale-ds
-ls</code></pre><button type="button">Copier</button></div>
-    <p class="expect"><b>Attendu :</b> <code class="i">BUILD.md  LICENSE  Makefile  README.md  docs  include  source  tools</code></p>
+    <h2><span class="num">1</span> Get the code</h2>
+    <p>In MSys2, type these commands to go into the project folder and list its content. Make sure the project is at the root of <code class="i">C:\</code> (for example <code class="i">C:\undertale-dsi-pages</code>) so MSys2 can reach it:</p>
+    <div class="code"><pre><code>cd /c/undertale-dsi-pages
+ls</code></pre><button type="button">Copy</button></div>
+    <p class="expect"><b>Expected:</b> <code class="i">BUILD.md  LICENSE  Makefile  README.md  docs  include  source  tools</code></p>
   </section>
 
   <section class="step" id="etape-2">
-    <h2><span class="num">2</span> Compiler le moteur (la ROM, sans le jeu)</h2>
+    <h2><span class="num">2</span> Build the engine (the ROM, without the game)</h2>
     <div class="code"><pre><code>make
-ls -lh *.nds</code></pre><button type="button">Copier</button></div>
-    <p class="expect"><b>Attendu :</b> un fichier <code class="i">undertale-ds.nds</code> (le nom suit celui du dossier) de quelques Mo. S'il dépasse 20 Mo, des données du jeu s'y sont glissées : ne le partagez pas.</p>
+ls -lh *.nds</code></pre><button type="button">Copy</button></div>
+    <p class="expect"><b>Expected:</b> a file <code class="i">undertale-ds-pages.nds</code> (the name follows the folder name) of a few megabytes. If it is over 20 MB, game data probably got into it: make sure not to share it.</p>
   </section>
 
   <section class="step" id="etape-3">
-    <h2><span class="num">3</span> Copier votre <code class="i">data.win</code></h2>
-    <p>Créez le dossier de la carte SD puis copiez le fichier du jeu. Le chemin ci-dessous est celui de Steam : adaptez-le (clic droit sur le jeu, <em>Gérer</em>, <em>Parcourir les fichiers locaux</em>).</p>
-    <div class="code"><pre><code>mkdir -p sd/undertale
+    <h2><span class="num">3</span> Copy YOUR <code class="i">data.win</code> from the copy of Undertale you OWN</h2>
+    <p>Create the folder that will go on the SD card (at its root), then copy the game file into it. The path below is the Steam one, adapt it to yours (on Steam: right-click the game, <em>Manage</em>, <em>Browse local files</em> to find the <code class="i">data.win</code> file).</p>
+    <div class="code"><pre><code>cd /[your SD card letter]/
+mkdir -p sd/undertale
 cp "/c/Program Files (x86)/Steam/steamapps/common/Undertale/data.win" sd/undertale/
-ls -lh sd/undertale/data.win</code></pre><button type="button">Copier</button></div>
-    <p class="expect"><b>Attendu :</b> un fichier d'environ 60 Mo.</p>
+ls -lh sd/undertale/data.win</code></pre><button type="button">Copy</button></div>
+    <p class="expect"><b>Expected:</b> a file of about 60 MB. <code class="i">sd/</code> is the folder that contains the <code class="i">undertale/</code> folder; the name <code class="i">sd</code> does not designate the SD card itself, the <code class="i">sd</code> folder is at the root of the SD card.</p>
   </section>
 
   <section class="step" id="etape-4">
-    <h2><span class="num">4</span> Compiler l'outil de conversion des images</h2>
-    <p>La console n'est pas assez rapide pour décompresser les images du jeu en direct. Ce petit programme les convertit une fois, sur le PC. Cette commande compile <code class="i">tools/dstex.c</code> avec le lecteur de <code class="i">data.win</code> du moteur :</p>
-    <div class="code"><pre><code>gcc -std=gnu2x -w -O2 -DENABLE_WAD16 -DUSE_FLOAT_REALS -iquote include -Itools -o tools/dstex tools/dstex.c source/data_win.c source/binary_reader.c source/log.c source/platform_log.c source/stb_ds.c -lm</code></pre><button type="button">Copier</button></div>
-    <p class="expect"><b>Attendu :</b> aucun message, et un fichier <code class="i">tools/dstex</code> créé. En cas d'erreur, copiez le message dans un ticket.</p>
+    <h2><span class="num">4</span> Build the image conversion tool</h2>
+    <p>The console is not fast enough to decompress the game's textures and images. This small program converts them once, on the PC. In MSys2, first go to the root of the project, then build the tool. The second command builds <code class="i">tools/dstex.c</code> with the engine's <code class="i">data.win</code> reader:</p>
+    <div class="code"><pre><code>cd /c/undertale-dsi-pages
+gcc -std=gnu2x -w -O2 -DENABLE_WAD16 -DUSE_FLOAT_REALS -iquote include -Itools -o tools/dstex tools/dstex.c source/data_win.c source/binary_reader.c source/log.c source/platform_log.c source/stb_ds.c -lm</code></pre><button type="button">Copy</button></div>
+    <p class="expect"><b>Expected:</b> no output, and a <code class="i">tools/dstex</code> file created. If an error appears, copy the message into an issue.</p>
   </section>
 
   <section class="step" id="etape-5">
-    <h2><span class="num">5</span> Convertir les images</h2>
-    <div class="code"><pre><code>./tools/dstex sd/undertale/data.win sd/undertale/textures.bin</code></pre><button type="button">Copier</button></div>
-    <p class="expect"><b>Attendu :</b> <code class="i">Jeu : UNDERTALE ...</code> puis <code class="i">Termine : ... Mo</code>.</p>
+    <h2><span class="num">5</span> Convert the images with the tool</h2>
+    <div class="code"><pre><code>./tools/dstex sd/undertale/data.win sd/undertale/textures.bin</code></pre><button type="button">Copy</button></div>
+    <p class="expect"><b>Expected:</b> some <code class="i">Unknown chunk: ...</code> lines (normal: the tool skips everything except images), then <code class="i">Jeu : UNDERTALE | 26 pages de textures, 6550 images</code>, <code class="i">page 26/26 convertie</code> and <code class="i">Termine : 6550 images, 71.1 Mo</code> (the tool's messages are in French). It takes one to two minutes.</p>
     <div class="callout">
-      <strong>Privé</strong>
-      <code class="i">textures.bin</code> contient des images du jeu : ne le partagez jamais.
+      <strong>Private</strong>
+      <code class="i">textures.bin</code> contains images from the game: never share it.
     </div>
   </section>
 
   <section class="step" id="etape-6">
-    <h2><span class="num">6</span> Copier sur la carte SD</h2>
+    <h2><span class="num">6</span> Copy to the SD card</h2>
     <ul class="plain">
-      <li><strong>Vraie console :</strong> copiez le dossier <code class="i">sd/undertale</code> et <code class="i">undertale-ds.nds</code> à la racine de la carte SD.</li>
-      <li><strong>melonDS :</strong> copiez-les dans le dossier synchronisé avec la carte SD (<em>Config</em>, <em>Emu settings</em>, onglet <em>DSi mode</em>).</li>
+      <li><strong>Real console:</strong> copy the <code class="i">sd/undertale</code> folder and <code class="i">undertale-ds.nds</code> to the root of the SD card.</li>
+      <li><strong>melonDS:</strong> copy them into the folder synced with the SD card. In <em>Config</em>, <em>Emu settings</em>, <em>DSi-mode</em> tab, tick <em>Enable DSi SD card</em> and <em>Sync SD to folder</em> (folder <code class="i">C:/sd_dsi</code>), image size 1 GB or Maximum Size, <em>Read-only SD</em> unticked. The DSi BIOS, firmware and NAND files are required. Close and restart melonDS after any change.</li>
     </ul>
     <div class="code"><pre><code>cp -r sd/undertale /c/sd_dsi/
-cp undertale-ds.nds /c/sd_dsi/</code></pre><button type="button">Copier</button></div>
-    <p class="expect"><b>Attendu :</b> la carte contient <code class="i">undertale/data.win</code>, <code class="i">undertale/textures.bin</code> et <code class="i">undertale-ds.nds</code>.</p>
+cp undertale-ds.nds /c/sd_dsi/</code></pre><button type="button">Copy</button></div>
+    <p class="expect"><b>Expected:</b> the card contains <code class="i">undertale/data.win</code>, <code class="i">undertale/textures.bin</code> and <code class="i">undertale-ds.nds</code>.</p>
   </section>
 
   <section class="step" id="etape-7">
-    <h2><span class="num">7</span> Lancer et vérifier</h2>
-    <p>Ouvrez <code class="i">undertale-ds.nds</code> en <strong>mode DSi</strong>. Sur l'écran du bas :</p>
+    <h2><span class="num">7</span> Run and check</h2>
+    <p>Open <code class="i">undertale-ds.nds</code> in <strong>DSi mode</strong>. On the bottom screen (messages are in French):</p>
     <table>
-      <tr><th>Ligne</th><th>Attendu</th></tr>
-      <tr><td><code class="i">Mode DSi : ...</code></td><td><code class="i">oui</code>. Sinon la console n'a que 4 Mo et le jeu ne tiendra pas.</td></tr>
-      <tr><td><code class="i">Jeu : fat:/undertale/data.win</code></td><td>Le fichier est trouvé sur la carte SD.</td></tr>
-      <tr><td><code class="i">image N: ... Ko, ... ms</code></td><td>Mémoire utilisée et temps d'une image.</td></tr>
-      <tr><td><code class="i">textures: ... hits</code></td><td>Sans <code class="i">(PNG lent!)</code> : le fichier <code class="i">textures.bin</code> est bien utilisé.</td></tr>
+      <tr><th>Line</th><th>Expected</th></tr>
+      <tr><td><code class="i">Mode DSi : ...</code></td><td><code class="i">oui</code> (yes). Otherwise the console only has 4 MB and the game will not fit.</td></tr>
+      <tr><td><code class="i">Jeu : fat:/undertale/data.win</code></td><td>The file was found on the SD card.</td></tr>
+      <tr><td><code class="i">image N: ... Ko, ... ms</code></td><td>Memory used and time per frame.</td></tr>
+      <tr><td><code class="i">textures: ... hits</code></td><td>No <code class="i">(PNG lent!)</code> ("slow PNG"): <code class="i">textures.bin</code> is being used.</td></tr>
     </table>
-    <p>Un journal est aussi écrit dans <code class="i">test2-debug.txt</code> à la racine de la carte SD.</p>
+    <p>A log is also written to <code class="i">test2-debug.txt</code> on your SD card.</p>
     <div class="callout warn">
-      <strong>Vraie console</strong>
-      Le démarrage en mode DSi d'une ROM compilée ainsi n'a pas été vérifié sur du matériel réel. Vérifiez la ligne <code class="i">Mode DSi</code>.
+      <strong>Real console</strong>
+      Booting a ROM built this way in DSi mode has not been verified on real hardware. Check the <code class="i">Mode DSi</code> line.
     </div>
   </section>
 
-  <h2 class="plain" id="problemes">Problèmes fréquents</h2>
-  <table>
-    <tr><th>Message</th><th>Cause probable</th></tr>
-    <tr><td><code class="i">data.win introuvable</code></td><td><code class="i">undertale/data.win</code> n'est pas à la racine de la carte SD.</td></tr>
-    <tr><td><code class="i">(PNG lent!)</code></td><td><code class="i">textures.bin</code> absent, ou fait avec un autre <code class="i">data.win</code>.</td></tr>
-    <tr><td><code class="i">Mode DSi : NON</code></td><td>ROM lancée en mode DS (4 Mo).</td></tr>
-    <tr><td>Écran rouge « Guru Meditation »</td><td>Plantage. Notez la ligne <code class="i">pc:</code> et ouvrez un ticket.</td></tr>
-  </table>
-  <p>Pour retrouver la ligne de code d'un plantage :</p>
-  <div class="code"><pre><code>$DEVKITARM/bin/arm-none-eabi-addr2line -f -i -e undertale-ds.elf ADRESSE_DU_PC</code></pre><button type="button">Copier</button></div>
+  <section class="step" id="sans-sd">
+    <h2><span class="num">+</span> Test in melonDS without an SD card</h2>
+    <p>If melonDS cannot mount the SD card (<code class="i">SD mount failed</code>), you can put both files inside the ROM, <strong>for your own testing only</strong>. The engine then reads <code class="i">nitro:/data.win</code> and <code class="i">nitro:/textures.bin</code>.</p>
+    <div class="code"><pre><code>mkdir -p nitrofiles
+cp sd/undertale/data.win nitrofiles/
+cp sd/undertale/textures.bin nitrofiles/
+sed -i 's/^NITRO    :=.*/NITRO    := nitrofiles/' Makefile
+make clean
+make</code></pre><button type="button">Copy</button></div>
+    <p class="expect"><b>Expected:</b> a ROM of about 130 MB, showing <code class="i">Jeu : nitro:/data.win</code>.</p>
+    <div class="callout">
+      <strong>Never share this ROM</strong>
+      It contains the game. Before publishing or sharing anything, set <code class="i">NITRO :=</code> back to empty in the <code class="i">Makefile</code> and rebuild. This mode does not work on a real console, which needs the SD card.
+    </div>
+  </section>
 
-  <h2 class="plain" id="licences">Licences et limites</h2>
+  <h2 class="plain" id="problemes">Common problems</h2>
+  <table>
+    <tr><th>Message</th><th>Likely cause</th></tr>
+    <tr><td><code class="i">data.win introuvable</code></td><td><code class="i">undertale/data.win</code> is not at the root of the SD card.</td></tr>
+    <tr><td><code class="i">(PNG lent!)</code></td><td><code class="i">textures.bin</code> is missing, or was made from a different <code class="i">data.win</code>.</td></tr>
+    <tr><td><code class="i">SD mount failed</code></td><td>melonDS is not providing an SD card: check the DSi-mode tab (see step 6), delete <code class="i">sd_dsi.bin</code> and restart, or use the no-SD test above.</td></tr>
+    <tr><td><code class="i">Mode DSi : NON</code></td><td>ROM started in DS mode (4 MB).</td></tr>
+    <tr><td>Red "Guru Meditation" screen</td><td>Crash. Note the <code class="i">pc:</code> line and open an issue.</td></tr>
+  </table>
+  <p>To find the source line of a crash:</p>
+  <div class="code"><pre><code>$DEVKITARM/bin/arm-none-eabi-addr2line -f -i -e undertale-ds.elf PC_ADDRESS</code></pre><button type="button">Copy</button></div>
+
+  <h2 class="plain" id="licences">Licenses and limits</h2>
   <ul class="plain">
-    <li>Ce dépôt ne contient <strong>aucun fichier du jeu</strong>. Ne publiez jamais <code class="i">data.win</code>, <code class="i">textures.bin</code> ni une ROM qui les contient.</li>
-    <li>Projet non officiel, sans lien avec Toby Fox ni Undertale.</li>
-    <li>Le moteur dérive de <a href="https://github.com/ButterscotchRunner/Butterscotch">Butterscotch</a> (AGPL-3.0). Si vous distribuez ce projet, publiez son code source sous la même licence. Ceci n'est pas un avis juridique.</li>
-    <li>Limites actuelles : la musique (OGG) n'est pas gérée, et la mémoire (16 Mo) comme la vitesse restent à mesurer sur une vraie console.</li>
+    <li>This repository contains <strong>no game file</strong>. Never publish <code class="i">data.win</code>, <code class="i">textures.bin</code> or a ROM that contains them.</li>
+    <li>Unofficial project, not affiliated with Toby Fox or Undertale.</li>
+    <li>The engine is derived from <a href="https://github.com/ButterscotchRunner/Butterscotch">Butterscotch</a> (AGPL-3.0). If you distribute this project, publish its source code under the same license. This is not legal advice.</li>
+    <li>Current limits: music (OGG) is not supported, and memory (16 MB) and speed are still to be measured on a real console.</li>
   </ul>
 </main>
 
-<footer>Version web du fichier <code class="i">BUILD.md</code>. Prototype non officiel.</footer>
+<footer>Web version of <code class="i">BUILD.md</code>. Unofficial prototype.</footer>
 
 <script>
 document.querySelectorAll('.code button').forEach(function (b) {
   b.addEventListener('click', function () {
     var text = b.parentNode.querySelector('code').innerText;
-    var done = function () { b.textContent = 'Copié'; setTimeout(function () { b.textContent = 'Copier'; }, 1500); };
+    var done = function () { b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy'; }, 1500); };
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(done, function () { fallback(text); done(); });
     } else { fallback(text); done(); }
