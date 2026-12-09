@@ -480,7 +480,6 @@ static void dsiBeginFrame(Renderer* renderer, int32_t gameW, int32_t gameH,
     state.portY = 0;
     state.portWidth = gameW;
     state.portHeight = gameH;
-    if (state.ready) swiWaitForVBlank();
 }
 
 static void dsiClearScreen(Renderer* renderer, uint32_t color, float alpha)

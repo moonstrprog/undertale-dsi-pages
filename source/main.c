@@ -333,6 +333,8 @@ int main(int argc, char **argv)
     mainPrint(stdout, "5: execution du jeu; A=Z, B=X, X=C, Start=Entree\n");
     uint32_t previousHeldKeys = 0;
     uint32_t frameCount = 0;
+    uint64_t perfSumStep = 0, perfSumRoom = 0, perfSumDraw = 0;
+    unsigned perfMax = 0, perfFrames = 0;
     while (pmMainLoop() && !runner->shouldExit) {
         RunnerKeyboard_beginFrame(runner->keyboard);
         scanKeys();
@@ -340,11 +342,45 @@ int main(int argc, char **argv)
         updateDsiKeyboard(runner->keyboard, heldKeys, previousHeldKeys);
         previousHeldKeys = heldKeys;
         cpuStartTiming(0);
+        uint32_t tStart = cpuGetTiming();
         Runner_step(runner);
+        uint32_t tStep = cpuGetTiming();
         Runner_handlePendingRoomChange(runner);
+        uint32_t tRoom = cpuGetTiming();
+        swiWaitForVBlank();
+        uint32_t tVbl = cpuGetTiming();
         renderFrame(runner);
-        unsigned us = timerTicks2usec(cpuEndTiming());
+        uint32_t tDraw = cpuGetTiming();
+        unsigned us = timerTicks2usec(tDraw - tStart);
+        /* Cadence : le jeu tourne a room_speed (30 i/s pour Undertale), pas a
+         * 60 Hz. On attend des vblanks tant qu'il reste assez de temps. */
+        {
+            unsigned speed = runner->currentRoom != NULL ? runner->currentRoom->speed : 30;
+            if (speed < 5 || speed > 60) speed = 30;
+            unsigned target = 1000000u / speed;
+            unsigned elapsed = us;
+            while (elapsed + 8333u < target) {
+                swiWaitForVBlank();
+                elapsed = timerTicks2usec(cpuGetTiming() - tStart);
+            }
+        }
+        (void)cpuEndTiming();
         frameCount++;
+        perfSumStep += timerTicks2usec(tStep - tStart);
+        perfSumRoom += timerTicks2usec(tRoom - tStep);
+        perfSumDraw += timerTicks2usec(tDraw - tVbl);
+        if (us > perfMax) perfMax = us;
+        perfFrames++;
+        if (perfFrames == 120) {
+            mainPrint(stdout, "moy/img: jeu %u dessin %u salle %u ms, max %u ms\n",
+                      (unsigned)(perfSumStep / perfFrames / 1000),
+                      (unsigned)(perfSumDraw / perfFrames / 1000),
+                      (unsigned)(perfSumRoom / perfFrames / 1000),
+                      (unsigned)(perfMax / 1000));
+            perfSumStep = perfSumRoom = perfSumDraw = 0;
+            perfMax = 0;
+            perfFrames = 0;
+        }
         if (frameCount == 1 &&
             !DsiAudioSystem_start((DsiAudioSystem*)runner->audioSystem)) {
             mainPrint(stderr, "DSi audio initialization failed; audio unavailable\n");
