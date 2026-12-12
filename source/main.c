@@ -335,11 +335,20 @@ int main(int argc, char **argv)
     uint32_t frameCount = 0;
     uint64_t perfSumStep = 0, perfSumRoom = 0, perfSumDraw = 0;
     unsigned perfMax = 0, perfFrames = 0;
+    bool showText = false;
+    static char textGrid[24 * 32];
     while (pmMainLoop() && !runner->shouldExit) {
         RunnerKeyboard_beginFrame(runner->keyboard);
         scanKeys();
         uint32_t heldKeys = keysHeld();
         updateDsiKeyboard(runner->keyboard, heldKeys, previousHeldKeys);
+        if ((heldKeys & KEY_L) && (heldKeys & KEY_R) &&
+            !((previousHeldKeys & KEY_L) && (previousHeldKeys & KEY_R))) {
+            showText = !showText;
+            DsiIntroRenderer_setTextCapture(showText);
+            consoleClear();
+            if (!showText) printf("Texte masque (L+R)\n");
+        }
         previousHeldKeys = heldKeys;
         cpuStartTiming(0);
         uint32_t tStart = cpuGetTiming();
@@ -366,17 +375,27 @@ int main(int argc, char **argv)
         }
         (void)cpuEndTiming();
         frameCount++;
+        if (showText && frameCount % 3 == 0) {
+            DsiIntroRenderer_textGrid(textGrid, 24, 31);
+            printf("\x1b[H");
+            for (int row = 0; row < 24; row++) {
+                printf("%s", textGrid + row * 32);
+                if (row < 23) printf("\n");
+            }
+        }
         perfSumStep += timerTicks2usec(tStep - tStart);
         perfSumRoom += timerTicks2usec(tRoom - tStep);
         perfSumDraw += timerTicks2usec(tDraw - tVbl);
         if (us > perfMax) perfMax = us;
         perfFrames++;
-        if (perfFrames == 120) {
-            mainPrint(stdout, "moy/img: jeu %u dessin %u salle %u ms, max %u ms\n",
-                      (unsigned)(perfSumStep / perfFrames / 1000),
-                      (unsigned)(perfSumDraw / perfFrames / 1000),
-                      (unsigned)(perfSumRoom / perfFrames / 1000),
-                      (unsigned)(perfMax / 1000));
+        if (perfFrames >= 120) {
+            if (!showText) {
+                mainPrint(stdout, "moy/img: jeu %u dessin %u salle %u ms, max %u ms\n",
+                          (unsigned)(perfSumStep / perfFrames / 1000),
+                          (unsigned)(perfSumDraw / perfFrames / 1000),
+                          (unsigned)(perfSumRoom / perfFrames / 1000),
+                          (unsigned)(perfMax / 1000));
+            }
             perfSumStep = perfSumRoom = perfSumDraw = 0;
             perfMax = 0;
             perfFrames = 0;
@@ -385,7 +404,7 @@ int main(int argc, char **argv)
             !DsiAudioSystem_start((DsiAudioSystem*)runner->audioSystem)) {
             mainPrint(stderr, "DSi audio initialization failed; audio unavailable\n");
         }
-        if (frameCount == 1 || frameCount % 300 == 0) {
+        if (!showText && (frameCount == 1 || frameCount % 300 == 0)) {
             struct mallinfo mi = mallinfo();
             mainPrint(stdout, "image %u: %u Ko, %u ms\n", (unsigned)frameCount,
                       (unsigned)(mi.uordblks / 1024), us / 1000);

@@ -462,6 +462,58 @@ cleanup:
     return decoded;
 }
 
+#define CAP_MAX 64
+#define CAP_LEN 64
+static struct {
+    bool on;
+    uint32_t count;
+    struct { uint8_t col, row; char text[CAP_LEN]; } e[CAP_MAX];
+} cap;
+
+void DsiIntroRenderer_setTextCapture(bool on)
+{
+    cap.on = on;
+    cap.count = 0;
+}
+
+bool DsiIntroRenderer_textCapture(void) { return cap.on; }
+
+/* Remplit grille[rows][cols+1] (chaque ligne terminee par 0) avec le texte
+ * dessine pendant la derniere image, a sa position relative a l'ecran. */
+void DsiIntroRenderer_textGrid(char* grid, int rows, int cols)
+{
+    for (int r = 0; r < rows; r++) {
+        memset(grid + (size_t)r * (cols + 1), ' ', (size_t)cols);
+        grid[(size_t)r * (cols + 1) + cols] = 0;
+    }
+    for (uint32_t i = 0; i < cap.count; i++) {
+        int r = cap.e[i].row, c = cap.e[i].col;
+        if (r < 0 || r >= rows || c < 0) continue;
+        for (const char* p = cap.e[i].text; *p && c < cols; p++, c++) {
+            grid[(size_t)r * (cols + 1) + c] = *p;
+        }
+    }
+}
+
+static void captureLine(const char* s, int32_t len, float x, float y)
+{
+    if (!cap.on || cap.count >= CAP_MAX || len <= 0) return;
+    if (state.surfaceWidth <= 0 || state.surfaceHeight <= 0) return;
+    int col = (int)(x * 31.0f / (float)state.surfaceWidth + 0.5f);
+    int row = (int)(y * 24.0f / (float)state.surfaceHeight + 0.5f);
+    if (col < 0) col = 0;
+    if (row < 0 || row > 23) return;
+    uint32_t n = cap.count++;
+    cap.e[n].col = (uint8_t)col;
+    cap.e[n].row = (uint8_t)row;
+    int32_t m = len < CAP_LEN - 1 ? len : CAP_LEN - 1;
+    for (int32_t k = 0; k < m; k++) {
+        unsigned char ch = (unsigned char)s[k];
+        cap.e[n].text[k] = (ch >= 32 && ch < 127) ? (char)ch : '?';
+    }
+    cap.e[n].text[m] = 0;
+}
+
 static void dsiBeginFrame(Renderer* renderer, int32_t gameW, int32_t gameH,
                           int32_t windowW, int32_t windowH)
 {
@@ -480,6 +532,7 @@ static void dsiBeginFrame(Renderer* renderer, int32_t gameW, int32_t gameH,
     state.portY = 0;
     state.portWidth = gameW;
     state.portHeight = gameH;
+    cap.count = 0;
 }
 
 static void dsiClearScreen(Renderer* renderer, uint32_t color, float alpha)
@@ -1162,6 +1215,7 @@ static void dsiDrawTextColor(Renderer* renderer, const char* text,
         if (renderer->drawHalign == 1) cursorX -= lineWidth * 0.5f;
         else if (renderer->drawHalign == 2) cursorX -= lineWidth;
         float lineY = firstLineY + lineNumber * stride;
+        captureLine(text + lineStart, lineEnd - lineStart, cursorX, lineY);
 
         int32_t position = lineStart;
         while (position < lineEnd) {
