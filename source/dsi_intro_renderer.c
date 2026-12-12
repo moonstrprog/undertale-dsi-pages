@@ -1064,6 +1064,14 @@ static void dsiDrawSpriteTiled(Renderer* renderer, int32_t tpagIndex,
     }
 }
 
+static uint32_t textCalls, textRejected, textGlyphs, textNoGlyph, textNoTpag;
+
+void DsiIntroRenderer_textStats(uint32_t out[5])
+{
+    out[0] = textCalls; out[1] = textRejected; out[2] = textGlyphs;
+    out[3] = textNoGlyph; out[4] = textNoTpag;
+}
+
 static int32_t resolveGlyphTpag(const DataWin* dw, const Font* font,
                                 const FontGlyph* glyph, float* sourceX, float* sourceY)
 {
@@ -1109,10 +1117,17 @@ static void dsiDrawTextColor(Renderer* renderer, const char* text,
     if (renderer->dataWin == NULL || text == NULL ||
         renderer->drawFont < 0 ||
         (uint32_t)renderer->drawFont >= renderer->dataWin->font.count ||
-        xscale == 0.0f || yscale == 0.0f || alpha <= 0.0f) return;
+        xscale == 0.0f || yscale == 0.0f || alpha <= 0.0f) {
+        textRejected++;
+        return;
+    }
+    textCalls++;
 
     Font* font = &renderer->dataWin->font.fonts[renderer->drawFont];
-    if (font->glyphs == NULL || font->glyphCount == 0) return;
+    if (font->glyphs == NULL || font->glyphCount == 0) {
+        textRejected++;
+        return;
+    }
 
     float scaledX = font->scaleX * xscale;
     float scaledY = font->scaleY * yscale;
@@ -1152,14 +1167,16 @@ static void dsiDrawTextColor(Renderer* renderer, const char* text,
         while (position < lineEnd) {
             uint16_t codepoint = TextUtils_decodeUtf8(text, lineEnd, &position);
             FontGlyph* glyph = TextUtils_findGlyph(font, codepoint);
-            if (glyph == NULL) continue;
+            if (glyph == NULL) { textNoGlyph++; continue; }
 
             if (glyph->sourceWidth > 0 && glyph->sourceHeight > 0) {
                 float glyphSourceX = 0.0f;
                 float glyphSourceY = 0.0f;
                 int32_t tpagIndex = resolveGlyphTpag(renderer->dataWin, font, glyph,
                                                      &glyphSourceX, &glyphSourceY);
+                if (tpagIndex < 0) textNoTpag++;
                 if (tpagIndex >= 0) {
+                    textGlyphs++;
                     float glyphY = lineY + font->ascenderOffset * scaledY;
                     if (font->isSpriteFont) {
                         glyphY -= font->spriteOriginYAdjust * scaledY;

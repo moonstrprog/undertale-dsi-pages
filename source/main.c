@@ -389,6 +389,11 @@ int main(int argc, char **argv)
             struct mallinfo mi = mallinfo();
             mainPrint(stdout, "image %u: %u Ko, %u ms\n", (unsigned)frameCount,
                       (unsigned)(mi.uordblks / 1024), us / 1000);
+            uint32_t ts[5];
+            DsiIntroRenderer_textStats(ts);
+            mainPrint(stdout, "  texte: %u appels, %u rejetes, %u lettres, %u sans glyphe, %u sans image\n",
+                      (unsigned)ts[0], (unsigned)ts[1], (unsigned)ts[2],
+                      (unsigned)ts[3], (unsigned)ts[4]);
             mainPrint(stdout, "  textures: %u hits, %u miss, %u vidages%s\n",
                       (unsigned)DsiTexPack_hits(), (unsigned)DsiTexPack_misses(),
                       (unsigned)DsiTexPack_flushes(),
