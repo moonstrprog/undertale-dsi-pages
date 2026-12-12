@@ -119,7 +119,7 @@ in French):
 | `moy/img: jeu A dessin B salle C ms, max D ms` | average time per frame (every 120 frames): game logic, drawing, room changes, slowest frame. The game targets 30 fps, i.e. 33 ms per frame |
 | `textures: ... hits ...` | without `(PNG lent!)` ("slow PNG") |
 
-**Text on the bottom screen:** press **L + R** together to show the game's text (dialogues, name letters, menus) on the bottom screen, laid out like the top screen. Press **L + R** again to go back to the log.
+**Text on the bottom screen:** press **L** (or **R**) to show the game's text (dialogues, name letters, menus) on the bottom screen, laid out like the top screen. Press **L** (or **R**) again to go back to the log.
 
 A log is also written to `test2-debug.txt` at the root of the SD card.
 

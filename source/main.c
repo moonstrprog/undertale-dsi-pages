@@ -342,12 +342,16 @@ int main(int argc, char **argv)
         scanKeys();
         uint32_t heldKeys = keysHeld();
         updateDsiKeyboard(runner->keyboard, heldKeys, previousHeldKeys);
-        if ((heldKeys & KEY_L) && (heldKeys & KEY_R) &&
-            !((previousHeldKeys & KEY_L) && (previousHeldKeys & KEY_R))) {
+        if (((heldKeys & ~previousHeldKeys) & (KEY_L | KEY_R)) != 0) {
+            mainPrint(stderr, "touche L/R detectee (touches=%x)\n", (unsigned)heldKeys);
+        }
+        /* L (ou R) seul : bascule le miroir du texte. Ni l'un ni l'autre ne
+         * sert au jeu. */
+        if (((heldKeys & ~previousHeldKeys) & (KEY_L | KEY_R)) != 0) {
             showText = !showText;
             DsiIntroRenderer_setTextCapture(showText);
             consoleClear();
-            if (!showText) printf("Texte masque (L+R)\n");
+            if (!showText) printf("Texte masque (L ou R)\n");
         }
         previousHeldKeys = heldKeys;
         cpuStartTiming(0);
